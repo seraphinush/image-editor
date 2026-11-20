@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import {
   addImages,
   applyTemplate,
+  chooseTemplate,
   cropLeft,
   expectNear,
   fixture,
@@ -218,9 +219,7 @@ test("A13 delete template", async ({ page }) => {
   await scalePercent(page, 80);
   await recordOff(page);
   await saveTemplate(page, "to-delete");
-  await openAutomation(page);
-  const id = await page.evaluate(() => window.__imageEditorTest.snapshot().templates.find((t) => t.name === "to-delete").id);
-  await page.locator("#templateSelect").selectOption(id);
+  await chooseTemplate(page, "to-delete");
   await page.locator("#deleteTemplate").click();
   const s = await snap(page);
   expect(s.templates.find((t) => t.name === "to-delete")).toBeFalsy();
@@ -276,9 +275,7 @@ test("A16 apply re-entry guard", async ({ page }) => {
   await page.waitForFunction(() => window.__imageEditorTest.snapshot().recordedSteps.length > 0);
   await recordOff(page);
   await saveTemplate(page, "flip-guard");
-  await openAutomation(page);
-  const id = await page.evaluate(() => window.__imageEditorTest.snapshot().templates.find((t) => t.name === "flip-guard").id);
-  await page.locator("#templateSelect").selectOption(id);
+  await chooseTemplate(page, "flip-guard");
   await page.locator("#applySeries").click();
   await page.locator("#applySeries").click();
   await page.waitForFunction(() => !window.__imageEditorTest.snapshot().applyingSeries);

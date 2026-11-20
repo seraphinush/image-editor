@@ -162,9 +162,24 @@
             </button>
           </div>
           <div class="tool-subgroup" role="group" aria-label="Apply template">
-            <select id="templateSelect" class="select" aria-label="Saved transformation templates">
-              <option value="">Choose template</option>
-            </select>
+            <button
+              class="button menu-trigger template-trigger"
+              id="templateBtn"
+              type="button"
+              title="No saved templates"
+              aria-label="No saved templates"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              commandfor="templateMenu"
+              command="toggle-popover"
+            >
+              <span id="templateCurrent">No saved templates</span>
+            </button>
+            <div id="templateMenu" popover="auto" class="tool-menu">
+              <div focusgroup="menu nomemory" aria-labelledby="templateBtn">
+                <div id="templateList" role="group" aria-label="Saved templates"></div>
+              </div>
+            </div>
             <button class="button icon-only" id="applySeries" type="button" title="Apply template to selected images" aria-label="Apply template to selected images">
               <span class="material-symbols outlined" aria-hidden="true">play_arrow</span>
             </button>

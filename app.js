@@ -48,6 +48,7 @@ function bootEditor() {
       recording = false,
       recordedSteps = [],
       templates = [],
+      selectedTemplateId = "",
       undoStack = [],
       redoStack = [],
       transforming = false;
@@ -1045,11 +1046,19 @@ function bootEditor() {
         popover.hidePopover();
       });
     }
-    function bindRatioMenu() {
-      const trigger = $("#ratioBtn"),
-        menu = $("#ratioMenu"),
-        group = menu?.querySelector("[focusgroup]");
-      if (!trigger || !menu || !group) return;
+    function prepareMenuItems(group) {
+      if (!group || "focusGroup" in HTMLElement.prototype) return;
+      group.setAttribute("role", "menu");
+      for (const item of group.querySelectorAll("button")) {
+        if (item.closest("[focusgroup]") !== group) continue;
+        if (!item.getAttribute("role")) item.setAttribute("role", "menuitem");
+        if (!item.disabled) item.tabIndex = -1;
+      }
+    }
+    function bindToolMenu(trigger, menu) {
+      const group = menu?.querySelector("[focusgroup]");
+      if (!trigger || !menu || !group || menu.dataset.menuBound) return;
+      menu.dataset.menuBound = "true";
       const focusItem = (which) => {
         const list = menuItems(group);
         (which === "last" ? list.at(-1) : list[0])?.focus();
@@ -1057,7 +1066,7 @@ function bootEditor() {
       bindPopover(trigger, menu, focusItem);
       group.addEventListener("pointermove", (event) => {
         const item = event.target.closest?.("button");
-        if (!item || item.closest("[focusgroup]") !== group || document.activeElement === item) return;
+        if (!item || item.disabled || item.closest("[focusgroup]") !== group || document.activeElement === item) return;
         item.focus({ focusVisible: false });
       });
       group.addEventListener("keydown", (event) => {
@@ -1074,7 +1083,7 @@ function bootEditor() {
       });
       group.addEventListener("click", (event) => {
         const item = event.target.closest("button");
-        if (!item || item.closest("[focusgroup]") !== group) return;
+        if (!item || item.disabled || item.closest("[focusgroup]") !== group) return;
         const fromPointerClick = event.detail !== 0;
         window.setTimeout(() => {
           if (document.activeElement === item || menu.contains(document.activeElement)) trigger.focus({ focusVisible: !fromPointerClick });
@@ -1082,11 +1091,7 @@ function bootEditor() {
         }, 300);
       });
       if (!("focusGroup" in HTMLElement.prototype)) {
-        group.setAttribute("role", "menu");
-        for (const item of menuItems(group)) {
-          if (!item.getAttribute("role")) item.setAttribute("role", "menuitem");
-          item.tabIndex = -1;
-        }
+        prepareMenuItems(group);
         group.addEventListener(
           "keydown",
           (event) => {
@@ -1103,7 +1108,8 @@ function bootEditor() {
         );
       }
     }
-    bindRatioMenu();
+    bindToolMenu($("#ratioBtn"), $("#ratioMenu"));
+    bindToolMenu($("#templateBtn"), $("#templateMenu"));
     function placeOpenMenus() {
       for (const menu of document.querySelectorAll(".tool-menu")) {
         if (!isPopoverOpen(menu)) continue;
@@ -1420,23 +1426,54 @@ function bootEditor() {
       drawList();
       render();
     };
-    function refreshTemplates() {
-      const select = $("#templateSelect"),
-        previous = select.value;
-      select.innerHTML = "";
-      const empty = document.createElement("option");
-      empty.value = "";
-      empty.textContent = templates.length ? "Choose template" : "No saved templates";
-      select.append(empty);
-      for (const item of templates) {
-        const option = document.createElement("option");
-        option.value = item.id;
-        option.textContent = `${item.name} (${item.steps.length})`;
-        select.append(option);
+    function templateLabel(item) {
+      return item ? `${item.name} (${item.steps.length})` : templates.length ? "Choose template" : "No saved templates";
+    }
+    function syncTemplateChoice() {
+      const chosen = templates.find((item) => item.id === selectedTemplateId) || null;
+      if (!chosen) selectedTemplateId = "";
+      const label = templateLabel(chosen);
+      const current = $("#templateCurrent");
+      const trigger = $("#templateBtn");
+      if (current) current.textContent = label;
+      if (trigger) {
+        trigger.title = label;
+        trigger.setAttribute("aria-label", label);
       }
-      if (templates.some((t) => t.id === previous)) select.value = previous;
-      $("#applySeries").disabled = !select.value;
-      $("#deleteTemplate").disabled = !select.value;
+      for (const button of document.querySelectorAll(".template-option")) button.setAttribute("aria-checked", button.dataset.templateId === selectedTemplateId ? "true" : "false");
+      $("#applySeries").disabled = !selectedTemplateId;
+      $("#deleteTemplate").disabled = !selectedTemplateId;
+    }
+    function refreshTemplates() {
+      if (!templates.some((item) => item.id === selectedTemplateId)) selectedTemplateId = "";
+      const list = $("#templateList");
+      if (list) {
+        list.replaceChildren();
+        if (!templates.length) {
+          const empty = document.createElement("button");
+          empty.type = "button";
+          empty.disabled = true;
+          empty.textContent = "No saved templates";
+          list.append(empty);
+        } else {
+          for (const item of templates) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "template-option";
+            button.setAttribute("role", "menuitemradio");
+            button.dataset.templateId = item.id;
+            button.setAttribute("aria-checked", item.id === selectedTemplateId ? "true" : "false");
+            button.textContent = templateLabel(item);
+            button.addEventListener("click", () => {
+              selectedTemplateId = item.id;
+              syncTemplateChoice();
+            });
+            list.append(button);
+          }
+        }
+        prepareMenuItems(list.closest("[focusgroup]"));
+      }
+      syncTemplateChoice();
     }
     function storeTemplates() {
       try {
@@ -1499,15 +1536,13 @@ function bootEditor() {
       const name = prompt("Name this transformation template:");
       if (!name?.trim()) return;
       templates.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: name.trim(), steps: recordedSteps.map((step) => ({ ...step })) });
+      selectedTemplateId = templates.at(-1).id;
       storeTemplates();
-      $("#templateSelect").value = templates.at(-1).id;
-      refreshTemplates();
       say("Transformation template saved.");
     };
-    $("#templateSelect").onchange = refreshTemplates;
     let applyingSeries = false;
     $("#applySeries").onclick = async () => {
-      const template = templates.find((t) => t.id === $("#templateSelect").value);
+      const template = templates.find((t) => t.id === selectedTemplateId);
       if (!template) return;
       if (applyingSeries) {
         say("A template is already running.", "warn");
@@ -1537,7 +1572,7 @@ function bootEditor() {
       }
     };
     $("#deleteTemplate").onclick = () => {
-      const id = $("#templateSelect").value;
+      const id = selectedTemplateId;
       if (!id) return;
       const template = templates.find((t) => t.id === id);
       templates = templates.filter((t) => t.id !== id);

@@ -237,11 +237,6 @@ select.select {
   padding-bottom: 0;
 }
 
-.more-panel #templateSelect {
-  width: 11rem;
-  max-width: 46vw;
-}
-
 .toolbar > #moreBtn {
   flex: none;
   margin-inline-start: 4px;
@@ -377,9 +372,20 @@ select.select {
   block-size: 30px;
 }
 
-.toolbar .tool-group .ratio-trigger {
+.toolbar .tool-group .ratio-trigger,
+.toolbar .tool-group .template-trigger {
   width: auto;
   min-inline-size: 7.25rem;
+}
+
+.template-trigger {
+  max-inline-size: 11rem;
+}
+
+.template-trigger #templateCurrent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 @media (forced-colors: active) {
@@ -1098,11 +1104,6 @@ select.select {
     background: var(--color-accent);
   }
 
-  .toolbar #templateSelect {
-    width: 100px;
-    max-width: 100px;
-  }
-
   /* Main */
 
   .stage {
@@ -1340,11 +1341,6 @@ select.select {
     padding-right: 0;
   }
 
-  .toolbar #templateSelect {
-    width: 112px;
-    max-width: 112px;
-  }
-
   /* Side */
 
   .images-panel-header {
@@ -1480,16 +1476,6 @@ select.select {
   .toolbar input[type="number"] {
     width: 62px;
     min-width: revert;
-  }
-
-  .toolbar #templateSelect {
-    width: 132px;
-    max-width: 132px;
-  }
-
-  .more-panel #templateSelect {
-    width: 11rem;
-    max-width: none;
   }
 
   /* Main */
@@ -1785,7 +1771,3 @@ select.select {
 
 }
 
-.toolbar .more-panel #templateSelect {
-  width: 11rem;
-  max-width: none;
-}

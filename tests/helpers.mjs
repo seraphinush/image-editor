@@ -122,14 +122,18 @@ export async function saveTemplate(page, name) {
   await page.waitForFunction((n) => window.__imageEditorTest.snapshot().templates.some((t) => t.name === n), name);
 }
 
-export async function applyTemplate(page, name) {
+export async function chooseTemplate(page, name) {
   await openAutomation(page);
-  const select = page.locator("#templateSelect");
   const value = await page.evaluate((n) => {
     const t = window.__imageEditorTest.snapshot().templates.find((x) => x.name === n);
     return t?.id || "";
   }, name);
-  await select.selectOption(value);
+  await page.locator("#templateBtn").click();
+  await page.locator(`[data-template-id="${value}"]`).click();
+}
+
+export async function applyTemplate(page, name) {
+  await chooseTemplate(page, name);
   await page.locator("#applySeries").click();
   await page.waitForFunction(() => !window.__imageEditorTest.snapshot().applyingSeries);
 }
