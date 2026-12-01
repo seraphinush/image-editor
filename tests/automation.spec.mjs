@@ -5,6 +5,7 @@ import {
   chooseTemplate,
   cropLeft,
   expectNear,
+  fitCanvasToImage,
   fixture,
   openApp,
   openAutomation,
@@ -511,6 +512,40 @@ test("A23 portrait pair fit, 9:16, place left, reorder, copy", async ({ page, co
   expect(copied.px).toEqual(copied.live);
 });
 
+test("A24b edge place keeps the free axis", async ({ page }) => {
+  const [red] = fixture("red-100.png");
+  await addImages(page, [red]);
+  await setCanvasSize(page, 500, 500);
+  await page.evaluate(() => {
+    const id = window.__imageEditorTest.snapshot().layers[0].id;
+    window.__imageEditorTest.setLayerXY(id, 120, 80);
+  });
+
+  await placeCell(page, 1, 0);
+  let s = await snap(page);
+  expect(s.layers[0].x).toBe(120);
+  expect(s.layers[0].y).toBe(0);
+
+  await placeCell(page, 0, 1);
+  s = await snap(page);
+  expect(s.layers[0].x).toBe(0);
+  expect(s.layers[0].y).toBe(0);
+
+  await page.evaluate(() => {
+    const id = window.__imageEditorTest.snapshot().layers[0].id;
+    window.__imageEditorTest.setLayerXY(id, 120, 80);
+  });
+  await placeCell(page, 1, 2);
+  s = await snap(page);
+  expect(s.layers[0].x).toBe(120);
+  expect(s.layers[0].y).toBe(400);
+
+  await placeCell(page, 2, 1);
+  s = await snap(page);
+  expect(s.layers[0].x).toBe(400);
+  expect(s.layers[0].y).toBe(400);
+});
+
 test("A24 layout place shifts every selected image", async ({ page }) => {
   const [imageA, imageB] = fixture("red-100.png", "blue-200x150.png");
   await page.setInputFiles("#fileInput", [imageA, imageB]);
@@ -642,4 +677,26 @@ test("A27 keyboard shortcuts undo redo docks fit place and input guard", async (
   await expect(page.locator("#layoutOverlay")).toBeHidden();
   await page.keyboard.press("3");
   await expect(page.locator('[data-dock="frame"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("A28 fit canvas to image is recorded and replayed", async ({ page }) => {
+  const [red] = fixture("red-100.png");
+  await addImages(page, [red]);
+  await setCanvasSize(page, 500, 500);
+  await placeCell(page, 2, 2);
+  await recordOn(page);
+  await fitCanvasToImage(page);
+  await page.waitForFunction(() => window.__imageEditorTest.snapshot().recordedSteps.some((s) => s.type === "fit"));
+  await recordOff(page);
+  await saveTemplate(page, "fit-frame");
+  await page.locator("#undoBtn").click();
+  await page.waitForFunction(() => {
+    const s = window.__imageEditorTest.snapshot();
+    return s.canvas.width === 500 && s.canvas.height === 500;
+  });
+  await applyTemplate(page, "fit-frame");
+  const s = await snap(page);
+  expect(s.canvas).toEqual({ width: 100, height: 100 });
+  expect(s.layers[0].x).toBe(0);
+  expect(s.layers[0].y).toBe(0);
 });

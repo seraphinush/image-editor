@@ -480,11 +480,21 @@ select.select {
   pointer-events: none;
 }
 
+.layout-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
 .layout-overlay[hidden] {
   display: none;
 }
 
 .layout-grid {
+  position: relative;
+  z-index: 1;
   width: min(210px, 62cqmin);
   aspect-ratio: 1;
   display: grid;
@@ -499,18 +509,17 @@ select.select {
   padding: 0;
   min-width: 28px;
   min-height: 28px;
-  background: rgb(255 255 255 / 0.16);
-  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  background: var(--color-surface);
   border-radius: 6px;
   cursor: pointer;
 }
 
 .layout-grid button:hover {
-  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 55%, var(--color-surface));
 }
 
 .layout-grid button:focus-visible {
-  background: color-mix(in srgb, var(--color-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 55%, var(--color-surface));
   outline: 2px solid var(--color-focus);
   outline-offset: -2px;
 }

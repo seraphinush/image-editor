@@ -826,12 +826,8 @@ function bootEditor() {
         visible = layers.filter((l) => l.visible !== false);
       return chosen.length ? chosen : visible.length ? visible : layers;
     }
-    $("#fitImageBtn").onclick = () => {
-      const use = fitTargets();
-      if (!use.length) {
-        say("Add an image first.", "warn");
-        return;
-      }
+    function fitCanvasToImages(use) {
+      if (!use?.length) return false;
       let minX = Infinity,
         minY = Infinity,
         maxX = -Infinity,
@@ -844,13 +840,23 @@ function bootEditor() {
       }
       const dx = Math.round(minX),
         dy = Math.round(minY);
-      pushHistory();
       for (const l of layers) {
         l.x -= dx;
         l.y -= dy;
       }
       canvas.width = Math.max(1, Math.round(maxX - minX));
       canvas.height = Math.max(1, Math.round(maxY - minY));
+      return true;
+    }
+    $("#fitImageBtn").onclick = () => {
+      const use = fitTargets();
+      if (!use.length) {
+        say("Add an image first.", "warn");
+        return;
+      }
+      pushHistory();
+      fitCanvasToImages(use);
+      recordStep({ type: "fit" });
       render();
     };
     function ratiosMatch(width, height, ratioW, ratioH) {
@@ -1314,8 +1320,12 @@ function bootEditor() {
     screen.orientation?.addEventListener("change", settleAfterOrientation);
     $("#layoutGridBtn").onclick = () => (layoutOverlay.hidden ? usePlaceTool() : useHandTool());
     function placeLayer(layer, col, row) {
-      layer.x = col === 0 ? 0 : col === 2 ? canvas.width - layer.w : Math.round((canvas.width - layer.w) / 2);
-      layer.y = row === 0 ? 0 : row === 2 ? canvas.height - layer.h : Math.round((canvas.height - layer.h) / 2);
+      if (col === 0) layer.x = 0;
+      else if (col === 2) layer.x = canvas.width - layer.w;
+      else if (col === 1 && row === 1) layer.x = Math.round((canvas.width - layer.w) / 2);
+      if (row === 0) layer.y = 0;
+      else if (row === 2) layer.y = canvas.height - layer.h;
+      else if (col === 1 && row === 1) layer.y = Math.round((canvas.height - layer.h) / 2);
     }
     function placeImage(col, row) {
       const targets = transformTargets();
@@ -1557,9 +1567,15 @@ function bootEditor() {
       $("#applySeries").disabled = true;
       try {
         pushHistory();
-        for (const layer of targets) {
-          if (!layers.includes(layer)) continue;
-          for (const step of template.steps) await applyStepToLayer(layer, step);
+        for (const step of template.steps) {
+          if (step.type === "fit") {
+            fitCanvasToImages(targets.filter((layer) => layers.includes(layer)));
+            continue;
+          }
+          for (const layer of targets) {
+            if (!layers.includes(layer)) continue;
+            await applyStepToLayer(layer, step);
+          }
         }
         render();
         say(`Applied “${template.name}” to ${targets.length} image${targets.length === 1 ? "" : "s"}.`);
@@ -1820,6 +1836,14 @@ function bootEditor() {
         if (restored && restored.visible !== false) topId = restored.id;
         drawList();
         render();
+      },
+      setLayerXY(id, x, y) {
+        const layer = layers.find((item) => item.id === id);
+        if (!layer) return false;
+        layer.x = x;
+        layer.y = y;
+        render();
+        return true;
       },
     };
   })();

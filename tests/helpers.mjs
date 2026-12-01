@@ -145,6 +145,11 @@ export async function scalePercent(page, value) {
   await page.locator("#scaleBtn").click();
 }
 
+export async function fitCanvasToImage(page) {
+  await openFrame(page);
+  await page.locator("#fitImageBtn").click();
+}
+
 export async function scalePixels(page, value) {
   await openFrame(page);
   await page.locator("#scalePixels").click();
